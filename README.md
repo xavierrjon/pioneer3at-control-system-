@@ -17,14 +17,13 @@ pioneer3-lab/
 ├── ros2_ws/                  # workspace ROS 2 (P2OS + kdl_parser)
 │   ├── src/p2os2/            # driver P2OS2 (código versionado no monorepo)
 │   ├── src/kdl_parser/       # kdl_parser (código versionado no monorepo)
+│   ├── docs/
+│   │   └── RELATORIO_PREPARACAO_AMBIENTE_ROS2.md
 │   └── colcon.meta           # configuração do build
-├── docs/
-│   └── RELATORIO_PREPARACAO_AMBIENTE_ROS2.md
 ```
 
-- `web-control/` é autossuficiente: código, dependências, scripts e documentação da interface.
-- `ros2_ws/` é o workspace ROS 2. As pastas `build/`, `install/` e `log/` são geradas pelo `colcon` e não são versionadas.
-- `docs/` guarda documentação geral do laboratório; a documentação específica da aplicação fica em `web-control/docs/`.
+- `web-control/` é autossuficiente: código, dependências, scripts e documentação da interface em `web-control/docs/`.
+- `ros2_ws/` é o workspace ROS 2. As pastas `build/`, `install/` e `log/` são geradas pelo `colcon` e não são versionadas. A documentação do ambiente ROS 2 fica em `ros2_ws/docs/`.
 
 > **Histórico Git:** o código de `p2os2` e `kdl_parser` está versionado diretamente neste monorepo, incluindo as alterações locais que ainda estavam sem commit no clone antigo. Os históricos Git originais dos clones upstream não fazem parte deste repositório.
 
@@ -54,7 +53,7 @@ A interface mostra o selo **SIMULAÇÃO** e o driver nunca abre a porta serial. 
 
 ### Preparação do ambiente
 
-A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`) e `.env` está em [`web-control/README.md`](web-control/README.md). O histórico de preparação e correção do ambiente ROS 2 Lyrical está em [`docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md).
+A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`) e `.env` está em [`web-control/README.md`](web-control/README.md). O histórico de preparação e correção do ambiente ROS 2 Lyrical está em [`ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md).
 
 ## Documentação
 
@@ -62,16 +61,16 @@ A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`)
 - [`web-control/docs/architecture.md`](web-control/docs/architecture.md): camadas da aplicação e fluxo de controle.
 - [`web-control/docs/safety.md`](web-control/docs/safety.md): watchdog, parada de emergência, giro 360° e limites.
 - [`web-control/docs/calibration.md`](web-control/docs/calibration.md): calibração do giro de 360° no robô real.
-- [`docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md): preparação do ambiente ROS 2 e correções nos pacotes P2OS.
+- [`ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md): preparação do ambiente ROS 2 e correções nos pacotes P2OS.
 
 ## Versionamento
 
 O repositório raiz usa `.gitignore` para não versionar dependências, builds e segredos locais:
 
 - não versionados: `web-control/backend/.venv/`, `web-control/backend/.env`, `web-control/frontend/node_modules/`, `web-control/frontend/dist/`, `ros2_ws/build/`, `ros2_ws/install/`, `ros2_ws/log/`;
-- versionados: `start.sh`, `web-control/` (código, docs, scripts, `requirements.txt`, `.env.example`, `package.json`), `ros2_ws/` (código em `src/`, `colcon.meta`), `docs/` e este README.
+- versionados: `start.sh`, `web-control/` (código, docs, scripts, `requirements.txt`, `.env.example`, `package.json`), `ros2_ws/` (código em `src/`, documentação em `docs/`, `colcon.meta`) e este README.
 
-O workspace ROS 2 faz parte deste monorepo: `ros2_ws/src/p2os2` e `ros2_ws/src/kdl_parser` são diretórios comuns versionados aqui, sem submódulos. Os históricos Git originais dos clones upstream não são versionados neste repositório. Depois de clonar o repositório em outra máquina, recrie o ambiente conforme o `web-control/README.md` e compile o workspace conforme o relatório em `docs/`.
+O workspace ROS 2 faz parte deste monorepo: `ros2_ws/src/p2os2` e `ros2_ws/src/kdl_parser` são diretórios comuns versionados aqui, sem submódulos. Os históricos Git originais dos clones upstream não são versionados neste repositório. Depois de clonar o repositório em outra máquina, recrie o ambiente conforme o `web-control/README.md` e compile o workspace conforme o relatório em `ros2_ws/docs/`.
 
 ## Segurança
 
