@@ -14,14 +14,14 @@ web-control/frontend/node_modules/
 web-control/frontend/dist/
 
 # ROS 2: artefatos gerados pelo colcon
+/log/
 ros2_ws/build/
 ros2_ws/install/
 ros2_ws/log/
 ros2_ws/src/log/
 
-# ROS 2: clones Git incorporados (repositórios upstream com histórico próprio)
-ros2_ws/src/p2os2/
-ros2_ws/src/kdl_parser/
+# ROS 2: o código-fonte em ros2_ws/src é versionado diretamente (monorepo).
+# Os históricos Git originais dos clones upstream estão em archive/git-history/*.bundle.
 
 # Editores / sistema
 .vscode/

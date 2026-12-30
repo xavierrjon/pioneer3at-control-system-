@@ -1,0 +1,9 @@
+# EMacs
+**/.*~
+**/*~
+/.vscode
+
+# colcon
+/build/
+/install/
+/log/
