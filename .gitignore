@@ -21,7 +21,6 @@ ros2_ws/log/
 ros2_ws/src/log/
 
 # ROS 2: o código-fonte em ros2_ws/src é versionado diretamente (monorepo).
-# Os históricos Git originais dos clones upstream estão em archive/git-history/*.bundle.
 
 # Editores / sistema
 .vscode/

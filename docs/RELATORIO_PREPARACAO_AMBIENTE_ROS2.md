@@ -82,13 +82,7 @@ p2os_urdf       src/p2os2/p2os_urdf
 
 ### 3.1 Backup antes das correções
 
-Foi criado o diretório:
-
-```text
-/home/johnny/Projetos/pioneer3-lab/archive/backup_pre_correcoes_20261217/
-```
-
-Conteúdo preservado:
+Durante a preparação foi criado um diretório de backup dos pacotes afetados (removido posteriormente). Conteúdo originalmente preservado:
 
 - `CMakeLists.txt` e `package.xml` originais dos pacotes afetados;
 - `git_HEAD_baseline.txt` com o commit inicial;

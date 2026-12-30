@@ -20,24 +20,13 @@ pioneer3-lab/
 │   └── colcon.meta           # configuração do build
 ├── docs/
 │   └── RELATORIO_PREPARACAO_AMBIENTE_ROS2.md
-└── archive/
-    ├── backup_pre_correcoes_20261217/
-    └── git-history/
-        ├── p2os2.bundle      # histórico Git original do clone p2os2
-        └── kdl_parser.bundle # histórico Git original do clone kdl_parser
 ```
 
 - `web-control/` é autossuficiente: código, dependências, scripts e documentação da interface.
 - `ros2_ws/` é o workspace ROS 2. As pastas `build/`, `install/` e `log/` são geradas pelo `colcon` e não são versionadas.
 - `docs/` guarda documentação geral do laboratório; a documentação específica da aplicação fica em `web-control/docs/`.
-- `archive/` preserva o backup original dos pacotes P2OS feito antes das correções do ambiente ROS 2 e os históricos Git dos clones upstream. O arquivo `archive/COLCON_IGNORE` evita que o `colcon` trate os `package.xml` antigos do backup como pacotes do workspace.
 
-> **Histórico Git original:** os históricos de `p2os2` (incluindo os commits upstream e o commit local `507856f` de adaptação ao ROS 2 Lyrical) e de `kdl_parser` foram arquivados como bundles em `archive/git-history/`. O código atual, incluindo as alterações locais ainda não commitadas do `p2os2`, está versionado diretamente neste monorepo. Para restaurar um clone com o histórico original:
->
-> ```bash
-> git clone archive/git-history/p2os2.bundle p2os2-restaurado
-> git clone archive/git-history/kdl_parser.bundle kdl_parser-restaurado
-> ```
+> **Histórico Git:** o código de `p2os2` e `kdl_parser` está versionado diretamente neste monorepo, incluindo as alterações locais que ainda estavam sem commit no clone antigo. Os históricos Git originais dos clones upstream não fazem parte deste repositório.
 
 ## Execução rápida
 
@@ -80,9 +69,9 @@ A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`)
 O repositório raiz usa `.gitignore` para não versionar dependências, builds e segredos locais:
 
 - não versionados: `web-control/backend/.venv/`, `web-control/backend/.env`, `web-control/frontend/node_modules/`, `web-control/frontend/dist/`, `ros2_ws/build/`, `ros2_ws/install/`, `ros2_ws/log/`;
-- versionados: `start.sh`, `web-control/` (código, docs, scripts, `requirements.txt`, `.env.example`, `package.json`), `ros2_ws/` (código em `src/`, `colcon.meta`), `docs/`, `archive/` (backup e bundles de histórico) e este README.
+- versionados: `start.sh`, `web-control/` (código, docs, scripts, `requirements.txt`, `.env.example`, `package.json`), `ros2_ws/` (código em `src/`, `colcon.meta`), `docs/` e este README.
 
-O workspace ROS 2 faz parte deste monorepo: `ros2_ws/src/p2os2` e `ros2_ws/src/kdl_parser` são diretórios comuns versionados aqui, sem submódulos. Os históricos Git originais dos clones upstream ficam arquivados em `archive/git-history/*.bundle` para consulta ou restauração, mas não são necessários para clonar ou compilar o workspace. Depois de clonar o repositório em outra máquina, recrie o ambiente conforme o `web-control/README.md` e compile o workspace conforme o relatório em `docs/`.
+O workspace ROS 2 faz parte deste monorepo: `ros2_ws/src/p2os2` e `ros2_ws/src/kdl_parser` são diretórios comuns versionados aqui, sem submódulos. Os históricos Git originais dos clones upstream não são versionados neste repositório. Depois de clonar o repositório em outra máquina, recrie o ambiente conforme o `web-control/README.md` e compile o workspace conforme o relatório em `docs/`.
 
 ## Segurança
 
