@@ -1,0 +1,9 @@
+{
+  "names": {
+    "kdl_parser": {
+      "cmake-args": [
+        "-DBUILD_TESTING=OFF"
+      ]
+    }
+  }
+}

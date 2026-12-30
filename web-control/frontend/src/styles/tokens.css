@@ -1,0 +1,113 @@
+:root {
+  color-scheme: dark;
+
+  /* Neutral ramp — mineral graphite */
+  --bg: #0f1211;
+  --surface: #151918;
+  --surface-raised: #1c2220;
+  --surface-active: #242b28;
+  --surface-hover: #202724;
+  --border: rgba(233, 239, 234, 0.09);
+  --border-strong: rgba(233, 239, 234, 0.16);
+  --border-focus: rgba(126, 174, 255, 0.72);
+
+  /* Text roles */
+  --text: #edf1ed;
+  --text-secondary: #aab3ae;
+  --text-muted: #8c9791;
+  --text-disabled: #74807a;
+  --text-on-accent: #07111f;
+  --text-on-danger: #ffffff;
+
+  /* Accent — instrument blue */
+  --accent: #7eaeff;
+  --accent-strong: #5b96f5;
+  --accent-text: #a8c8ff;
+  --accent-bg: rgba(91, 150, 245, 0.12);
+  --accent-border: rgba(126, 174, 255, 0.34);
+
+  /* Semantic states */
+  --ok: #65c99a;
+  --ok-text: #8fdbb4;
+  --ok-bg: rgba(101, 201, 154, 0.1);
+  --ok-border: rgba(101, 201, 154, 0.26);
+
+  --warn: #d9a94f;
+  --warn-text: #ecc57d;
+  --warn-bg: rgba(217, 169, 79, 0.1);
+  --warn-border: rgba(217, 169, 79, 0.28);
+
+  --danger: #e5484d;
+  --danger-solid: #c92f35;
+  --danger-solid-hover: #d93a40;
+  --danger-text: #ff9fa2;
+  --danger-bg: rgba(229, 72, 77, 0.1);
+  --danger-border: rgba(229, 72, 77, 0.3);
+
+  --data: #9db7c2;
+  --data-muted: rgba(157, 183, 194, 0.34);
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-figure: 1.75rem;
+
+  --leading-xs: 1rem;
+  --leading-sm: 1.25rem;
+  --leading-base: 1.25rem;
+  --leading-md: 1.375rem;
+  --leading-lg: 1.5rem;
+  --leading-xl: 1.75rem;
+  --leading-2xl: 2.125rem;
+
+  /* Spacing — 4px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Shape */
+  --radius-xs: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-dialog: 16px;
+
+  /* Sizes */
+  --content-max: 1440px;
+  --side-width: 360px;
+  --header-height: 68px;
+  --touch-target: 44px;
+  --panel-pad: 24px;
+  --panel-pad-compact: 20px;
+
+  /* Depth */
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.5);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-med: 180ms;
+  --duration-enter: 320ms;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --header-height: 60px;
+    --panel-pad: 16px;
+    --panel-pad-compact: 16px;
+  }
+}

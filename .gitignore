@@ -1,0 +1,28 @@
+# Segredos e configuração local
+.env
+**/.env
+
+# Python / backend
+web-control/backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+
+# Frontend
+web-control/frontend/node_modules/
+web-control/frontend/dist/
+
+# ROS 2: artefatos gerados pelo colcon
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+ros2_ws/src/log/
+
+# ROS 2: clones Git incorporados (repositórios upstream com histórico próprio)
+ros2_ws/src/p2os2/
+ros2_ws/src/kdl_parser/
+
+# Editores / sistema
+.vscode/
+.DS_Store
