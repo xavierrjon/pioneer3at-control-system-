@@ -1,11 +1,11 @@
-# Pioneer 3-AT Lab
+# Pioneer 3-AT Control System
 
-Laboratório de controle do robô **Pioneer 3-AT**: workspace ROS 2 com o driver P2OS e interface web de teleoperação acessada pelo celular via QR Code.
+Sistema de controle e teleoperação para o robô **Pioneer 3-AT**: workspace ROS 2 com o driver P2OS e interface web acessada pelo celular via QR Code.
 
 ## Estrutura
 
 ```text
-pioneer3-lab/
+pioneer3at-control-system/
 ├── start.sh                  # atalho na raiz: executa web-control/start.sh
 ├── web-control/              # aplicação web (FastAPI + React/Vite)
 │   ├── backend/              # API, WebSocket, segurança e ponte ROS 2
@@ -14,32 +14,27 @@ pioneer3-lab/
 │   ├── docs/                 # arquitetura, segurança e calibração
 │   ├── start.sh              # sobe backend + frontend + imprime o QR Code
 │   └── README.md             # documentação completa da aplicação
-├── ros2_ws/                  # workspace ROS 2 (P2OS + kdl_parser)
-│   ├── src/p2os2/            # driver P2OS2 (código versionado no monorepo)
-│   ├── src/kdl_parser/       # kdl_parser (código versionado no monorepo)
-│   ├── docs/
-│   │   └── RELATORIO_PREPARACAO_AMBIENTE_ROS2.md
-│   └── colcon.meta           # configuração do build
+└── ros2_ws/                  # workspace ROS 2 (P2OS + kdl_parser)
+    ├── src/p2os2/            # driver P2OS2 e pacotes ROS 2
+    ├── src/kdl_parser/       # dependência de cinemática
+    ├── docs/
+    │   └── RELATORIO_PREPARACAO_AMBIENTE_ROS2.md
+    └── colcon.meta           # configuração do build
 ```
 
-- `web-control/` é a aplicação web autossuficiente: código, dependências, scripts e documentação da interface em `web-control/docs/`.
-- `ros2_ws/` é o workspace ROS 2. As pastas `build/`, `install/` e `log/` são geradas pelo `colcon` e não são versionadas. A documentação do ambiente ROS 2 fica em `ros2_ws/docs/`.
-
-> **Histórico Git:** o código de `p2os2` e `kdl_parser` está versionado diretamente neste monorepo, incluindo as alterações locais que ainda estavam sem commit no clone antigo. Os históricos Git originais dos clones upstream não fazem parte deste repositório.
+A raiz divide o projeto em duas camadas com responsabilidades distintas: o **workspace ROS 2** cuida da comunicação com o robô e a **aplicação web** cuida da interface e da lógica de operação.
 
 ## Diretórios principais
-
-A raiz divide o projeto em duas camadas com responsabilidades distintas: o **workspace ROS 2** cuida da comunicação com o robô e a **aplicação web** cuida da interface e da lógica de operação.
 
 ### `ros2_ws/` — workspace ROS 2 (camada do robô)
 
 **Função:** reunir, compilar e executar os pacotes ROS 2 que conversam diretamente com o Pioneer 3-AT. É a fonte do driver P2OS e das mensagens/tópicos ROS usados pelo restante do sistema.
 
-- `src/p2os2/`: código do driver P2OS2, com os pacotes `p2os_bringup` (launch files, incluindo `p2os_driver_launch.py`), `p2os_driver` (driver e protocolo SIP/ARCOS), `p2os_msgs` (mensagens como `MotorState`, `SonarArray` e `BatteryState`), `p2os_launch`, `p2os_teleop`, `p2os_urdf` e `p2os_doc`. Inclui as adaptações locais para ROS 2 Lyrical e as correções de reconexão/parâmetros do driver.
+- `src/p2os2/`: código do driver P2OS2, com os pacotes `p2os_bringup` (launch files, incluindo `p2os_driver_launch.py`), `p2os_driver` (driver e protocolo SIP/ARCOS), `p2os_msgs` (mensagens como `MotorState`, `SonarArray` e `BatteryState`), `p2os_launch`, `p2os_teleop`, `p2os_urdf` e `p2os_doc`. Inclui as adaptações para ROS 2 Lyrical e as correções de reconexão/parâmetros do driver.
 - `src/kdl_parser/`: dependência de cinemática usada pelos pacotes do workspace.
-- `docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`: histórico de preparação do ambiente Lyrical, correções aplicadas aos pacotes e validações realizadas.
+- `docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`: preparação do ambiente Lyrical, correções aplicadas aos pacotes e validações realizadas.
 - `colcon.meta`: configuração do build (desativa testes/lint do `kdl_parser`).
-- `build/`, `install/` e `log/`: gerados pelo `colcon`; são ignorados pelo Git e recriados a cada compilação.
+- `build/`, `install/` e `log/`: gerados pelo `colcon` e recriados a cada compilação.
 
 **O que não fica aqui:** a lógica da interface web, autenticação, WebSocket, QR Code e regras de segurança da teleoperação. O workspace apenas expõe tópicos ROS 2 (`/cmd_vel`, `/cmd_motor_state`, `/motor_state`, `/odom`, `/sonar`, `/battery_state`, `/motor_stall` etc.) e inicia o `p2os_driver`.
 
@@ -47,7 +42,7 @@ A raiz divide o projeto em duas camadas com responsabilidades distintas: o **wor
 
 **Função:** fornecer a interface de teleoperação no navegador/celular e o backend que valida comandos, aplica as regras de segurança e faz a ponte entre o navegador e o ROS 2.
 
-- `backend/`: API FastAPI, WebSocket `/ws/control`, autenticação por PIN, loop de publicação a 10 Hz, watchdog, parada de emergência, giro 360°, telemetria e ponte `rclpy` (real ou simulada). Também guarda `requirements.txt`, `.env.example`, o `.env` local (PIN e calibração, não versionado) e `scripts/calibrate_spin.py`.
+- `backend/`: API FastAPI, WebSocket `/ws/control`, autenticação por PIN, loop de publicação a 10 Hz, watchdog, parada de emergência, giro 360°, telemetria e ponte `rclpy` (real ou simulada). Também guarda `requirements.txt`, `.env.example`, o `.env` local (PIN e calibração) e `scripts/calibrate_spin.py`.
 - `frontend/`: interface React + TypeScript + Vite com botões de movimento, controle de velocidades, giro 360°, painel de telemetria, sonares, bateria, alertas de colisão e tela de conexão por PIN.
 - `start.sh`: sobe backend e frontend juntos, carrega o ambiente ROS 2/workspace e imprime o QR Code de acesso; o `start.sh` da raiz é apenas um atalho para este script.
 - `scripts/show_access_qr.py`: desenha o QR Code no terminal com o IP local e o link de acesso.
@@ -99,7 +94,7 @@ A interface mostra o selo **SIMULAÇÃO** e o driver nunca abre a porta serial. 
 
 ### Preparação do ambiente
 
-A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`) e `.env` está em [`web-control/README.md`](web-control/README.md). O histórico de preparação e correção do ambiente ROS 2 Lyrical está em [`ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md).
+A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`) e `.env` está em [`web-control/README.md`](web-control/README.md). A preparação do ambiente ROS 2 Lyrical e a compilação do workspace estão descritas em [`ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md).
 
 ## Documentação
 
@@ -108,15 +103,6 @@ A configuração detalhada de ROS 2, backend (`.venv`), frontend (`npm install`)
 - [`web-control/docs/safety.md`](web-control/docs/safety.md): watchdog, parada de emergência, giro 360° e limites.
 - [`web-control/docs/calibration.md`](web-control/docs/calibration.md): calibração do giro de 360° no robô real.
 - [`ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md`](ros2_ws/docs/RELATORIO_PREPARACAO_AMBIENTE_ROS2.md): preparação do ambiente ROS 2 e correções nos pacotes P2OS.
-
-## Versionamento
-
-O repositório raiz usa `.gitignore` para não versionar dependências, builds e segredos locais:
-
-- não versionados: `web-control/backend/.venv/`, `web-control/backend/.env`, `web-control/frontend/node_modules/`, `web-control/frontend/dist/`, `ros2_ws/build/`, `ros2_ws/install/`, `ros2_ws/log/`;
-- versionados: `start.sh`, `web-control/` (código, docs, scripts, `requirements.txt`, `.env.example`, `package.json`), `ros2_ws/` (código em `src/`, documentação em `docs/`, `colcon.meta`) e este README.
-
-O workspace ROS 2 faz parte deste monorepo: `ros2_ws/src/p2os2` e `ros2_ws/src/kdl_parser` são diretórios comuns versionados aqui, sem submódulos. Os históricos Git originais dos clones upstream não são versionados neste repositório. Depois de clonar o repositório em outra máquina, recrie o ambiente conforme o `web-control/README.md` e compile o workspace conforme o relatório em `ros2_ws/docs/`.
 
 ## Segurança
 
