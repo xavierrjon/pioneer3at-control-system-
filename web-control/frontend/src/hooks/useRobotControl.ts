@@ -66,6 +66,7 @@ export function useRobotControl() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const holdRef = useRef<Direction | null>(null);
+  const holdPointerRef = useRef<number | null>(null);
   const repeatTimerRef = useRef<number | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const shouldReconnectRef = useRef(false);
@@ -89,10 +90,14 @@ export function useRobotControl() {
   }, []);
 
   const releaseHold = useCallback(
-    (sendStop: boolean) => {
+    (sendStop: boolean, pointerId?: number) => {
+      // Ignore releases from a different pointer than the one currently holding
+      // the command (multi-touch: lifting an older finger must not stop a new one).
+      if (pointerId !== undefined && holdPointerRef.current !== pointerId) return;
       clearHoldTimer();
       const wasHeld = holdRef.current;
       holdRef.current = null;
+      holdPointerRef.current = null;
       setPressedDirection(null);
       if (sendStop && wasHeld && wsRef.current?.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify({ type: 'stop' }));
@@ -272,31 +277,34 @@ export function useRobotControl() {
     };
   }, []);
 
+  const maxLinearSpeed = telemetry?.status.limits.linear;
+  const maxAngularSpeed = telemetry?.status.limits.angular;
+
   useEffect(() => {
-    const onRelease = () => releaseHold(true);
-    const onVisibility = () => {
-      if (document.hidden) releaseHold(true);
-    };
-    window.addEventListener('pointerup', onRelease);
-    window.addEventListener('pointercancel', onRelease);
-    window.addEventListener('blur', onRelease);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('pointerup', onRelease);
-      window.removeEventListener('pointercancel', onRelease);
-      window.removeEventListener('blur', onRelease);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [releaseHold]);
+    if (maxLinearSpeed !== undefined && Number.isFinite(maxLinearSpeed) && linearSpeedRef.current > maxLinearSpeed) {
+      const clamped = Math.max(0.01, maxLinearSpeed);
+      linearSpeedRef.current = clamped;
+      setLinearSpeedState(clamped);
+    }
+    if (maxAngularSpeed !== undefined && Number.isFinite(maxAngularSpeed) && angularSpeedRef.current > maxAngularSpeed) {
+      const clamped = Math.max(0.01, maxAngularSpeed);
+      angularSpeedRef.current = clamped;
+      setAngularSpeedState(clamped);
+    }
+  }, [maxLinearSpeed, maxAngularSpeed]);
 
   const setLinearSpeed = useCallback((value: number) => {
-    linearSpeedRef.current = value;
-    setLinearSpeedState(value);
+    const limit = telemetryRef.current?.status.limits.linear;
+    const clamped = limit === undefined ? value : Math.min(value, limit);
+    linearSpeedRef.current = clamped;
+    setLinearSpeedState(clamped);
   }, []);
 
   const setAngularSpeed = useCallback((value: number) => {
-    angularSpeedRef.current = value;
-    setAngularSpeedState(value);
+    const limit = telemetryRef.current?.status.limits.angular;
+    const clamped = limit === undefined ? value : Math.min(value, limit);
+    angularSpeedRef.current = clamped;
+    setAngularSpeedState(clamped);
   }, []);
 
   const refreshStatus = useCallback(async () => {
@@ -329,6 +337,7 @@ export function useRobotControl() {
   const canMove = Boolean(
     connected &&
       active &&
+      telemetry?.status.ros_connected &&
       telemetry?.status.driver_connected &&
       telemetry?.status.motor_enabled &&
       !telemetry?.status.estop_active &&
@@ -337,11 +346,12 @@ export function useRobotControl() {
   );
 
   const startHold = useCallback(
-    (direction: Direction) => {
+    (direction: Direction, pointerId?: number) => {
       if (!canMove || busy) return;
-      if (holdRef.current === direction) return;
+      if (holdRef.current === direction && holdPointerRef.current === (pointerId ?? null)) return;
       releaseHold(true);
       holdRef.current = direction;
+      holdPointerRef.current = pointerId ?? null;
       setPressedDirection(direction);
       emitMovement(direction);
       clearHoldTimer();
@@ -350,22 +360,46 @@ export function useRobotControl() {
     [busy, canMove, clearHoldTimer, emitMovement, releaseHold],
   );
 
-  const endHold = useCallback(() => releaseHold(true), [releaseHold]);
+  const endHold = useCallback((pointerId?: number) => releaseHold(true, pointerId), [releaseHold]);
 
   const stop = useCallback(() => {
-    endHold();
-    send({ type: 'stop' });
-  }, [endHold, send]);
-
-  const spin360 = useCallback(() => {
-    if (!canMove || busy) return;
     releaseHold(true);
-    send({
-      type: 'spin_360',
-      direction: spinDirection,
-      angular_speed: angularSpeedRef.current,
-    });
-  }, [busy, canMove, releaseHold, send, spinDirection]);
+    send({ type: 'stop' });
+  }, [releaseHold, send]);
+
+  useEffect(() => {
+    const onPointerRelease = (event: PointerEvent) => endHold(event.pointerId);
+    const onRelease = () => endHold();
+    const onVisibility = () => {
+      if (document.hidden) endHold();
+    };
+    window.addEventListener('pointerup', onPointerRelease);
+    window.addEventListener('pointercancel', onPointerRelease);
+    window.addEventListener('blur', onRelease);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pointerup', onPointerRelease);
+      window.removeEventListener('pointercancel', onPointerRelease);
+      window.removeEventListener('blur', onRelease);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [endHold]);
+
+  const startSpin = useCallback(
+    (direction: 'left' | 'right') => {
+      if (!canMove || busy) return;
+      setSpinDirection(direction);
+      releaseHold(true);
+      send({
+        type: 'spin_360',
+        direction,
+        angular_speed: angularSpeedRef.current,
+      });
+    },
+    [busy, canMove, releaseHold, send],
+  );
+
+  const spin360 = useCallback(() => startSpin(spinDirection), [spinDirection, startSpin]);
 
   const emergencyStop = useCallback(() => {
     releaseHold(true);
@@ -401,6 +435,7 @@ export function useRobotControl() {
     endHold,
     stop,
     spin360,
+    startSpin,
     emergencyStop,
     resetEstop,
     resume,
@@ -410,3 +445,5 @@ export function useRobotControl() {
     disableMotors: () => runAction(() => api.disableMotors(pinRef.current)),
   };
 }
+
+export type RobotControl = ReturnType<typeof useRobotControl>;
