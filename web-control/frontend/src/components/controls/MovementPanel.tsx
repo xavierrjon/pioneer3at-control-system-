@@ -1,5 +1,6 @@
 import { LockKeyhole, RotateCw, TriangleAlert } from 'lucide-react';
 import type { CollisionRisk } from '../../hooks/useCollisionAlert';
+import type { Readiness } from '../../lib/readiness';
 import type { Direction, Status, TelemetryMessage } from '../../types/robot';
 import { DIRECTION_LABELS } from '../../lib/status';
 import { CollisionAlert } from '../feedback/CollisionAlert';
@@ -9,64 +10,32 @@ import { VelocityControls } from './VelocityControls';
 interface Props {
   status: Status | null;
   telemetry: TelemetryMessage | null;
-  connected: boolean;
-  active: boolean;
+  readiness: Readiness;
   canMove: boolean;
   busy: boolean;
   pressedDirection: Direction | null;
   linearSpeed: number;
   angularSpeed: number;
   collisionRisk: CollisionRisk | null;
-  startHold: (direction: Direction) => void;
-  endHold: () => void;
+  startHold: (direction: Direction, pointerId?: number) => void;
+  endHold: (pointerId?: number) => void;
   stop: () => void;
   setLinearSpeed: (value: number) => void;
   setAngularSpeed: (value: number) => void;
   onOpenSettings: () => void;
 }
 
-interface Notice {
-  tone: 'neutral' | 'warn' | 'danger' | 'accent';
-  text: string;
-}
-
-function getBlockedNotice(status: Status | null, connected: boolean, active: boolean): Notice | null {
-  if (!connected) return { tone: 'neutral', text: 'Sem conexão com o backend.' };
-  if (!active) return { tone: 'warn', text: 'Painel em modo leitura. Outro dispositivo está com o controle ativo.' };
-  if (!status) return { tone: 'neutral', text: 'Aguardando o estado do sistema.' };
-  if (status.estop_active) {
-    return { tone: 'danger', text: 'Emergência ativa. Libere a emergência e habilite os motores para mover.' };
-  }
-  if (status.watchdog_locked) {
-    return { tone: 'danger', text: 'Controle bloqueado pelo watchdog. Retome o controle para liberar o movimento.' };
-  }
-  if (status.driver.state === 'starting') return { tone: 'neutral', text: 'Aguardando o driver P2OS conectar.' };
-  if (status.driver.state === 'stopping') {
-    return { tone: 'neutral', text: 'Driver P2OS encerrando. O movimento fica bloqueado.' };
-  }
-  if (status.driver.state === 'error') {
-    return { tone: 'warn', text: 'Driver P2OS com erro. Verifique a conexão e tente ligar novamente.' };
-  }
-  if (status.driver.state === 'connected' && !status.driver_connected) {
-    return { tone: 'warn', text: 'Sem telemetria do Pioneer. Verifique a conexão com o driver.' };
-  }
-  if (!status.driver_connected) {
-    return { tone: 'neutral', text: 'Driver P2OS desconectado. Ligue o driver para liberar o movimento.' };
-  }
-  if (!status.motor_enabled) {
-    return { tone: 'neutral', text: 'Motores desabilitados. Habilite os motores para mover.' };
-  }
-  if (status.spin.active) {
-    return { tone: 'accent', text: 'Giro de 360° em andamento. Use Parar para cancelar.' };
-  }
-  return null;
-}
+const TONE_BY_READINESS = {
+  ok: 'neutral',
+  warn: 'warn',
+  danger: 'danger',
+  neutral: 'neutral',
+} as const;
 
 export function MovementPanel({
   status,
   telemetry,
-  connected,
-  active,
+  readiness,
   canMove,
   busy,
   pressedDirection,
@@ -81,8 +50,12 @@ export function MovementPanel({
   onOpenSettings,
 }: Props) {
   const spinActive = Boolean(status?.spin.active);
-  const activeDirection = status?.active_direction ?? null;
-  const notice = getBlockedNotice(status, connected, active);
+  const activeDirection = pressedDirection ?? status?.active_direction ?? null;
+  const blockedNotice: { tone: 'neutral' | 'warn' | 'danger' | 'accent'; text: string } | null = spinActive
+    ? { tone: 'accent', text: 'Giro de 360° em andamento. Use Parar ou Cancelar giro para interromper.' }
+    : readiness.ready
+      ? null
+      : { tone: TONE_BY_READINESS[readiness.tone], text: readiness.detail };
 
   let motionLabel = 'Parado · pronto';
   let motionTone: 'ready' | 'active' | 'blocked' = 'ready';
@@ -97,17 +70,19 @@ export function MovementPanel({
     motionTone = 'blocked';
   }
 
-  const live = Boolean(telemetry?.driver_connected);
-  const stallLabel = live
-    ? [telemetry?.stall.left ? 'roda esquerda' : null, telemetry?.stall.right ? 'roda direita' : null]
-        .filter(Boolean)
-        .join(' e ')
-    : '';
+  const stallInfo = telemetry?.stall_info ?? null;
+  const stallLabel =
+    stallInfo?.quality === 'fresh'
+      ? [stallInfo.left ? 'roda esquerda' : null, stallInfo.right ? 'roda direita' : null]
+          .filter(Boolean)
+          .join(' e ')
+      : '';
 
   return (
     <section className="panel movement-panel" aria-labelledby="movement-title">
       <div className="panel__header">
         <div>
+          <p className="panel__eyebrow">Controle manual</p>
           <h2 id="movement-title" className="panel__title">
             Movimentação
           </h2>
@@ -127,14 +102,14 @@ export function MovementPanel({
         </p>
       )}
 
-      {notice && (
-        <p className={`notice notice--${notice.tone}`} role="status">
-          {notice.tone === 'accent' ? (
+      {blockedNotice && (
+        <p className={`notice notice--${blockedNotice.tone}`} role="status">
+          {blockedNotice.tone === 'accent' ? (
             <RotateCw className="icon icon--sm" aria-hidden="true" />
           ) : (
             <LockKeyhole className="icon icon--sm" aria-hidden="true" />
           )}
-          {notice.text}
+          {blockedNotice.text}
         </p>
       )}
 

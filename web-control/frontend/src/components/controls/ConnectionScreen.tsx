@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
-import { LogIn } from 'lucide-react';
+import { LogIn, ShieldCheck } from 'lucide-react';
+import { RobotPhoto } from '../robot/RobotPhoto';
 
 interface Props {
   pinInput: string;
@@ -31,13 +32,18 @@ export function ConnectionScreen({ pinInput, setPinInput, connect, reconnecting 
 
   return (
     <div className="connection-layout">
-      <section className="panel connection-card" aria-labelledby="connection-title">
-        <div className="panel__header">
+      <section className="card connection-card" aria-labelledby="connection-title">
+        <div className="connection-card__intro">
+          <span className="connection-card__icon" aria-hidden="true">
+            <ShieldCheck className="icon" />
+          </span>
           <div>
-            <h2 id="connection-title" className="panel__title panel__title--lg">
-              Conectar ao backend
+            <h2 id="connection-title" className="connection-card__title">
+              Acessar a estação de controle
             </h2>
-            <p className="panel__note">O PIN é definido no backend. A sessão fica salva apenas neste navegador.</p>
+            <p className="connection-card__note">
+              O PIN é definido no backend. A sessão fica salva apenas neste navegador.
+            </p>
           </div>
         </div>
 
@@ -62,24 +68,29 @@ export function ConnectionScreen({ pinInput, setPinInput, connect, reconnecting 
         </form>
       </section>
 
-      <aside className="panel start-sequence" aria-labelledby="start-sequence-title">
-        <h2 id="start-sequence-title" className="panel__title">
-          Sequência de partida
-        </h2>
-        <ol className="start-sequence__list">
-          {START_STEPS.map((step, index) => (
-            <li key={step.title} className="start-sequence__step">
-              <span className="start-sequence__index" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <div>
-                <p className="start-sequence__title">{step.title}</p>
-                <p className="start-sequence__detail">{step.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </aside>
+      <section className="card connection-preview" aria-labelledby="start-sequence-title">
+        <div className="connection-preview__art">
+          <RobotPhoto />
+        </div>
+        <div className="connection-preview__body">
+          <h2 id="start-sequence-title" className="card__title">
+            Sequência de partida
+          </h2>
+          <ol className="start-sequence__list">
+            {START_STEPS.map((step, index) => (
+              <li key={step.title} className="start-sequence__step">
+                <span className="start-sequence__index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <p className="start-sequence__title">{step.title}</p>
+                  <p className="start-sequence__detail">{step.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
     </div>
   );
 }

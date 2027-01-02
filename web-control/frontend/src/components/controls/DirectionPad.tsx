@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Square } from 'lucide-react';
 import type { Direction } from '../../types/robot';
 import { DIRECTION_LABELS } from '../../lib/status';
@@ -7,8 +7,8 @@ interface Props {
   canMove: boolean;
   busy: boolean;
   pressedDirection: Direction | null;
-  startHold: (direction: Direction) => void;
-  endHold: () => void;
+  startHold: (direction: Direction, pointerId?: number) => void;
+  endHold: (pointerId?: number) => void;
   stop: () => void;
 }
 
@@ -25,32 +25,64 @@ function isActivationKey(key: string): boolean {
 
 export function DirectionPad({ canMove, busy, pressedDirection, startHold, endHold, stop }: Props) {
   const disabled = !canMove || busy;
+  const keyboardHoldRef = useRef<Direction | null>(null);
 
-  const keyProps = (direction: Direction) => ({
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      startHold(direction);
-    },
-    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      endHold();
-    },
-    onPointerCancel: () => endHold(),
-    onContextMenu: (event: MouseEvent) => event.preventDefault(),
-    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (!isActivationKey(event.key) || event.repeat) return;
-      event.preventDefault();
-      startHold(direction);
-    },
-    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (!isActivationKey(event.key)) return;
-      event.preventDefault();
-      endHold();
-    },
-    onBlur: () => {
-      if (pressedDirection === direction) endHold();
-    },
-  });
+  const keyProps = (direction: Direction) => {
+    const release = (pointerId?: number) => {
+      endHold(pointerId);
+    };
+
+    return {
+      onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+        if (disabled) return;
+        event.preventDefault();
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture is a best-effort enhancement; global listeners still release the hold.
+        }
+        startHold(direction, event.pointerId);
+      },
+      onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        try {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        } catch {
+          // Ignore capture release failures.
+        }
+        release(event.pointerId);
+      },
+      onPointerCancel: (event: PointerEvent<HTMLButtonElement>) => {
+        release(event.pointerId);
+      },
+      onLostPointerCapture: (event: PointerEvent<HTMLButtonElement>) => {
+        release(event.pointerId);
+      },
+      onContextMenu: (event: MouseEvent<HTMLButtonElement>) => event.preventDefault(),
+      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (disabled || !isActivationKey(event.key) || event.repeat) return;
+        event.preventDefault();
+        keyboardHoldRef.current = direction;
+        startHold(direction);
+      },
+      onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (!isActivationKey(event.key)) return;
+        event.preventDefault();
+        if (keyboardHoldRef.current === direction) {
+          keyboardHoldRef.current = null;
+          endHold();
+        }
+      },
+      onBlur: () => {
+        if (keyboardHoldRef.current === direction) {
+          keyboardHoldRef.current = null;
+          endHold();
+        }
+      },
+    };
+  };
 
   const renderKey = (direction: Direction) => {
     const Icon = DIRECTION_ICONS[direction];
@@ -58,13 +90,15 @@ export function DirectionPad({ canMove, busy, pressedDirection, startHold, endHo
     return (
       <button
         type="button"
-        className={`dpad__key${active ? ' dpad__key--active' : ''}`}
+        className={`dpad__key dpad__key--${direction}${active ? ' dpad__key--active' : ''}`}
         disabled={disabled}
-        aria-label={`Mover ${DIRECTION_LABELS[direction].toLowerCase()}`}
+        aria-label={`Mover ${DIRECTION_LABELS[direction].toLowerCase()} (pressione e segure)`}
+        aria-pressed={active}
+        data-direction={direction}
         {...keyProps(direction)}
       >
         <Icon className="icon dpad__icon" aria-hidden="true" />
-        <span>{DIRECTION_LABELS[direction]}</span>
+        <span className="dpad__label">{DIRECTION_LABELS[direction]}</span>
       </button>
     );
   };
