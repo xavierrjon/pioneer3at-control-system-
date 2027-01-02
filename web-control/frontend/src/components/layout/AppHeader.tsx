@@ -1,25 +1,44 @@
+import type { ReactNode } from 'react';
 import { Settings } from 'lucide-react';
+import { HardwareBadge, type HardwareMode } from '../status/HardwareBadge';
 
 interface Props {
+  mode: HardwareMode;
   onOpenSettings: () => void;
+  emergency?: ReactNode;
+  subtitle?: string;
 }
 
-export function AppHeader({ onOpenSettings }: Props) {
+export function AppHeader({ mode, onOpenSettings, emergency, subtitle = 'Estação de operação · ROS 2 / P2OS' }: Props) {
   return (
     <header className="app-header">
       <div className="brand">
-        <h1 className="brand__title">Pioneer 3-AT</h1>
-        <p className="brand__subtitle">Estação de controle · ROS 2 / P2OS</p>
+        <div className="brand__mark" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="brand__text">
+          <div className="brand__line">
+            <h1 className="brand__title">Pioneer 3-AT</h1>
+            <HardwareBadge mode={mode} />
+          </div>
+          <p className="brand__subtitle">{subtitle}</p>
+        </div>
       </div>
-      <button
-        type="button"
-        className="btn btn--secondary btn--icon-mobile"
-        onClick={onOpenSettings}
-        aria-label="Abrir configurações"
-      >
-        <Settings className="icon" aria-hidden="true" />
-        <span className="btn__label">Configurações</span>
-      </button>
+
+      <div className="app-header__actions">
+        {emergency}
+        <button
+          type="button"
+          className="btn btn--secondary btn--icon-mobile"
+          onClick={onOpenSettings}
+          aria-label="Abrir configurações"
+        >
+          <Settings className="icon" aria-hidden="true" />
+          <span className="btn__label">Configurações</span>
+        </button>
+      </div>
     </header>
   );
 }

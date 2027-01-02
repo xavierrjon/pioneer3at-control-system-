@@ -1,26 +1,51 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCollisionAlert } from '../../hooks/useCollisionAlert';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import type { RobotControl } from '../../hooks/useRobotControl';
+import { useTelemetryView } from '../../hooks/useTelemetryView';
 import { useUiSettings } from '../../hooks/useUiSettings';
-import type { useRobotControl } from '../../hooks/useRobotControl';
+import { deriveReadiness } from '../../lib/readiness';
 import { AlertStack } from '../feedback/AlertStack';
 import { ConnectionScreen } from '../controls/ConnectionScreen';
 import { EmergencyStation } from '../controls/EmergencyStation';
-import { DriverPanel, MotorPanel } from '../controls/EquipmentPanels';
-import { MovementPanel } from '../controls/MovementPanel';
-import { RotationPanel } from '../controls/RotationPanel';
-import { OperationalChain } from '../status/OperationalChain';
-import { TelemetryPanel } from '../telemetry/TelemetryPanel';
+import type { HardwareMode } from '../status/HardwareBadge';
 import { AppHeader } from './AppHeader';
+import { DesktopDashboard } from './DesktopDashboard';
+import { MobileShell } from './MobileShell';
 import { SettingsDialog } from './SettingsDialog';
 
-type Control = ReturnType<typeof useRobotControl>;
+interface Props {
+  control: RobotControl;
+}
 
-export function ControlPanel({ control }: { control: Control }) {
+export function ControlPanel({ control }: Props) {
   const { telemetry, telemetryReceivedAt, error, clearError, connected, active } = control;
   const status = telemetry?.status ?? null;
   const { settings, updateSettings } = useUiSettings();
+  const isMobile = useMediaQuery('(max-width: 900px)');
+  const view = useTelemetryView(telemetry, telemetryReceivedAt);
   const collisionRisk = useCollisionAlert(connected ? telemetry : null, settings, telemetryReceivedAt);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const readiness = useMemo(
+    () =>
+      deriveReadiness({
+        connected,
+        active,
+        reconnecting: control.reconnecting,
+        error,
+        telemetry,
+      }),
+    [connected, active, control.reconnecting, error, telemetry],
+  );
+
+  const mode: HardwareMode =
+    !connected || !status ? 'unknown' : status.simulation ? 'simulation' : 'hardware';
+
+  // Se o backend bloquear o movimento, solte imediatamente qualquer comando retido localmente.
+  useEffect(() => {
+    if (!control.canMove) control.endHold();
+  }, [control.canMove, control.endHold]);
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
@@ -30,33 +55,34 @@ export function ControlPanel({ control }: { control: Control }) {
   const shellClass = [
     'app-shell',
     connected ? 'app-shell--operator' : '',
+    connected && isMobile ? 'app-shell--mobile' : '',
+    connected && !isMobile ? 'app-shell--desktop' : '',
     estopActive ? 'app-shell--estop' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const emergency = (
-    <EmergencyStation
-      active={Boolean(status?.estop_active)}
-      busy={control.busy}
-      emergencyStop={control.emergencyStop}
-      resetEstop={control.resetEstop}
-    />
-  );
+  const alertThreshold = settings.collisionAlerts ? settings.collisionDistance : null;
+
+  const emergencyProps = {
+    active: Boolean(status?.estop_active),
+    busy: control.busy,
+    emergencyStop: control.emergencyStop,
+    resetEstop: control.resetEstop,
+  };
+
+  const desktopEmergency = connected ? <EmergencyStation {...emergencyProps} variant="header" /> : undefined;
 
   return (
     <div className={shellClass}>
       <div className="app-frame">
-        <AppHeader onOpenSettings={openSettings} />
+        <AppHeader
+          mode={mode}
+          onOpenSettings={openSettings}
+          emergency={isMobile ? undefined : desktopEmergency}
+        />
 
         <main className="app-main">
-          <OperationalChain
-            connected={connected}
-            active={active}
-            reconnecting={control.reconnecting}
-            telemetry={telemetry}
-          />
-
           <AlertStack
             connected={connected}
             active={active}
@@ -68,75 +94,40 @@ export function ControlPanel({ control }: { control: Control }) {
             resume={control.resume}
           />
 
-          {connected ? (
-            <div className="workspace">
-              <aside className="workspace__side" aria-label="Segurança e equipamentos">
-                {emergency}
-                <DriverPanel
-                  status={status}
-                  connected={connected}
-                  busy={control.busy}
-                  startDriver={control.startDriver}
-                  stopDriver={control.stopDriver}
-                />
-                <MotorPanel
-                  status={status}
-                  connected={connected}
-                  busy={control.busy}
-                  motorStateInfo={telemetry?.motor_state ?? null}
-                  stallInfo={telemetry?.stall_info ?? null}
-                  enableMotors={control.enableMotors}
-                  disableMotors={control.disableMotors}
-                />
-              </aside>
-
-              <div className="workspace__main">
-                <MovementPanel
-                  status={status}
-                  telemetry={telemetry}
-                  connected={connected}
-                  active={active}
-                  canMove={control.canMove}
-                  busy={control.busy}
-                  pressedDirection={control.pressedDirection}
-                  linearSpeed={control.linearSpeed}
-                  angularSpeed={control.angularSpeed}
-                  collisionRisk={collisionRisk}
-                  startHold={control.startHold}
-                  endHold={control.endHold}
-                  stop={control.stop}
-                  setLinearSpeed={control.setLinearSpeed}
-                  setAngularSpeed={control.setAngularSpeed}
-                  onOpenSettings={openSettings}
-                />
-                <RotationPanel
-                  status={status}
-                  canMove={control.canMove}
-                  busy={control.busy}
-                  spinDirection={control.spinDirection}
-                  setSpinDirection={control.setSpinDirection}
-                  spin360={control.spin360}
-                  stop={control.stop}
-                />
-                <TelemetryPanel
-                  telemetry={telemetry}
-                  receivedAt={telemetryReceivedAt}
-                  alertThreshold={settings.collisionAlerts ? settings.collisionDistance : null}
-                />
-              </div>
-            </div>
-          ) : (
+          {!connected ? (
             <ConnectionScreen
               pinInput={control.pinInput}
               setPinInput={control.setPinInput}
               connect={connect}
               reconnecting={control.reconnecting}
             />
+          ) : isMobile ? (
+            <MobileShell
+              control={control}
+              readiness={readiness}
+              view={view}
+              collisionRisk={collisionRisk}
+              alertThreshold={alertThreshold}
+              onOpenSettings={openSettings}
+            />
+          ) : (
+            <DesktopDashboard
+              control={control}
+              readiness={readiness}
+              view={view}
+              collisionRisk={collisionRisk}
+              alertThreshold={alertThreshold}
+              onOpenSettings={openSettings}
+            />
           )}
         </main>
       </div>
 
-      {connected && <div className="emergency-dock">{emergency}</div>}
+      {connected && isMobile && (
+        <div className="emergency-dock emergency-dock--mobile">
+          <EmergencyStation {...emergencyProps} variant="mobile" />
+        </div>
+      )}
 
       <SettingsDialog
         open={settingsOpen}

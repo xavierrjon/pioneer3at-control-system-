@@ -1,72 +1,84 @@
 :root {
   color-scheme: dark;
 
-  /* Neutral ramp — mineral graphite */
-  --bg: #0f1211;
-  --surface: #151918;
-  --surface-raised: #1c2220;
-  --surface-active: #242b28;
-  --surface-hover: #202724;
-  --border: rgba(233, 239, 234, 0.09);
-  --border-strong: rgba(233, 239, 234, 0.16);
-  --border-focus: rgba(126, 174, 255, 0.72);
+  /* Base — near-black robotics dashboard */
+  --bg: #080a0d;
+  --bg-elevated: #0c0f14;
+  --surface: #11151c;
+  --surface-2: #161b23;
+  --surface-3: #1d2430;
+  --surface-hover: #202836;
+  --surface-inset: #0c1015;
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-focus: rgba(77, 163, 255, 0.78);
 
   /* Text roles */
-  --text: #edf1ed;
-  --text-secondary: #aab3ae;
-  --text-muted: #8c9791;
-  --text-disabled: #74807a;
-  --text-on-accent: #07111f;
+  --text: #f1f5f9;
+  --text-secondary: #a8b4c2;
+  --text-muted: #768394;
+  --text-disabled: #4e5968;
+  --text-on-accent: #04101f;
   --text-on-danger: #ffffff;
 
   /* Accent — instrument blue */
-  --accent: #7eaeff;
-  --accent-strong: #5b96f5;
-  --accent-text: #a8c8ff;
-  --accent-bg: rgba(91, 150, 245, 0.12);
-  --accent-border: rgba(126, 174, 255, 0.34);
+  --accent: #4da3ff;
+  --accent-strong: #2f83f0;
+  --accent-text: #9bcbff;
+  --accent-bg: rgba(77, 163, 255, 0.12);
+  --accent-border: rgba(77, 163, 255, 0.34);
 
   /* Semantic states */
-  --ok: #65c99a;
-  --ok-text: #8fdbb4;
-  --ok-bg: rgba(101, 201, 154, 0.1);
-  --ok-border: rgba(101, 201, 154, 0.26);
+  --ok: #33d18f;
+  --ok-text: #8de9c0;
+  --ok-bg: rgba(51, 209, 143, 0.11);
+  --ok-border: rgba(51, 209, 143, 0.3);
 
-  --warn: #d9a94f;
-  --warn-text: #ecc57d;
-  --warn-bg: rgba(217, 169, 79, 0.1);
-  --warn-border: rgba(217, 169, 79, 0.28);
+  --warn: #f3b84c;
+  --warn-text: #f8d38d;
+  --warn-bg: rgba(243, 184, 76, 0.11);
+  --warn-border: rgba(243, 184, 76, 0.32);
 
-  --danger: #e5484d;
-  --danger-solid: #c92f35;
-  --danger-solid-hover: #d93a40;
-  --danger-text: #ff9fa2;
-  --danger-bg: rgba(229, 72, 77, 0.1);
-  --danger-border: rgba(229, 72, 77, 0.3);
+  --danger: #ff4d57;
+  --danger-solid: #e53842;
+  --danger-solid-hover: #f04b55;
+  --danger-text: #ff9fa4;
+  --danger-bg: rgba(255, 77, 87, 0.12);
+  --danger-border: rgba(255, 77, 87, 0.36);
 
-  --data: #9db7c2;
-  --data-muted: rgba(157, 183, 194, 0.34);
+  --neutral: #8e9aab;
+  --neutral-bg: rgba(142, 154, 171, 0.1);
+  --neutral-border: rgba(142, 154, 171, 0.26);
+
+  /* Sonar states */
+  --sonar-valid: #4da3ff;
+  --sonar-valid-bg: rgba(77, 163, 255, 0.16);
+  --sonar-near: #ff4d57;
+  --sonar-near-bg: rgba(255, 77, 87, 0.18);
+  --sonar-noecho: #9aa6b6;
+  --sonar-noecho-bg: rgba(154, 166, 182, 0.12);
+  --sonar-no-reading: #566170;
+  --sonar-no-reading-bg: rgba(86, 97, 112, 0.14);
+  --sonar-invalid: #ff4d57;
+  --sonar-invalid-bg: rgba(255, 77, 87, 0.06);
+  --sonar-stale: #f3b84c;
+  --sonar-stale-bg: rgba(243, 184, 76, 0.14);
+  --sonar-unavailable: #343d49;
+  --sonar-unavailable-bg: rgba(52, 61, 73, 0.22);
 
   /* Typography */
   --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
 
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.875rem;
   --text-md: 0.9375rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-figure: 1.75rem;
-
-  --leading-xs: 1rem;
-  --leading-sm: 1.25rem;
-  --leading-base: 1.25rem;
-  --leading-md: 1.375rem;
-  --leading-lg: 1.5rem;
-  --leading-xl: 1.75rem;
-  --leading-2xl: 2.125rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-figure: 1.5rem;
 
   /* Spacing — 4px base */
   --space-1: 4px;
@@ -77,37 +89,37 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
 
   /* Shape */
-  --radius-xs: 4px;
-  --radius-control: 8px;
-  --radius-panel: 12px;
-  --radius-dialog: 16px;
+  --radius-xs: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --radius-dialog: 20px;
 
   /* Sizes */
-  --content-max: 1440px;
-  --side-width: 360px;
-  --header-height: 68px;
+  --content-max: 1600px;
+  --header-height: 72px;
   --touch-target: 44px;
-  --panel-pad: 24px;
-  --panel-pad-compact: 20px;
+  --panel-pad: 20px;
+  --mobile-tabs-height: 60px;
+  --mobile-emergency-height: 78px;
 
   /* Depth */
-  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.24);
+  --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --shadow-dialog: 0 28px 80px rgba(0, 0, 0, 0.62);
 
   /* Motion */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 140ms;
-  --duration-med: 180ms;
+  --duration-med: 200ms;
   --duration-enter: 320ms;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   :root {
     --header-height: 60px;
     --panel-pad: 16px;
-    --panel-pad-compact: 16px;
   }
 }
