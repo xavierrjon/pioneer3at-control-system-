@@ -2,6 +2,16 @@
 
 Sistema de controle e teleoperação para o robô **Pioneer 3-AT**: workspace ROS 2 com o driver P2OS e interface web acessada pelo celular via QR Code.
 
+## Demonstração
+
+<p align="center">
+  <img src="web-control/frontend/assets/overview.png" alt="Visão geral da estação de controle do Pioneer 3-AT" width="100%" />
+</p>
+
+<p align="center">
+  <img src="web-control/frontend/assets/telemetria.png" alt="Painel de telemetria e sonares do Pioneer 3-AT" width="100%" />
+</p>
+
 ## Estrutura
 
 ```text
