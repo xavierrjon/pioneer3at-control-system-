@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Settings } from 'lucide-react';
+import logo from '../../../assets/ilustração-p3at.png';
 import { HardwareBadge, type HardwareMode } from '../status/HardwareBadge';
 
 interface Props {
@@ -13,11 +14,7 @@ export function AppHeader({ mode, onOpenSettings, emergency, subtitle = 'Estaç�
   return (
     <header className="app-header">
       <div className="brand">
-        <div className="brand__mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
+        <img src={logo} alt="" className="brand__logo" aria-hidden="true" />
         <div className="brand__text">
           <div className="brand__line">
             <h1 className="brand__title">Pioneer 3-AT</h1>

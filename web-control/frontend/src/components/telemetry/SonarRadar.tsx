@@ -111,24 +111,10 @@ export function SonarRadar({
           role="group"
           aria-label="Mapa circular dos 16 sonares ao redor do Pioneer 3-AT"
         >
-          <defs>
-            <radialGradient id="sonar-radar-bg" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(63, 140, 255, 0.10)" />
-              <stop offset="62%" stopColor="rgba(63, 140, 255, 0.03)" />
-              <stop offset="100%" stopColor="rgba(63, 140, 255, 0)" />
-            </radialGradient>
-            <linearGradient id="sonar-robot-body" x1="0" y1="0" x2="0.8" y2="1">
-              <stop offset="0" stopColor="#c83238" />
-              <stop offset="0.55" stopColor="#a5242a" />
-              <stop offset="1" stopColor="#70161b" />
-            </linearGradient>
-          </defs>
-
           <circle cx={CENTER} cy={CENTER} r="258" className="sonar-radar__halo" />
           <circle cx={CENTER} cy={CENTER} r="214" className="sonar-radar__ring sonar-radar__ring--outer" />
           <circle cx={CENTER} cy={CENTER} r="156" className="sonar-radar__ring" />
           <circle cx={CENTER} cy={CENTER} r="98" className="sonar-radar__ring" />
-          <circle cx={CENTER} cy={CENTER} r="214" fill="url(#sonar-radar-bg)" />
           {Array.from({ length: 8 }, (_, index) => {
             const angle = (index * Math.PI) / 4;
             return (

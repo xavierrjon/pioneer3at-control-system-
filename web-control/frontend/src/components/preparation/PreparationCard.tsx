@@ -69,16 +69,18 @@ export function PreparationCard({ control, variant = 'desktop' }: Props) {
                 </span>
               )}
             </div>
-            <div className="prep-step__states">
-              <span className={`state state--${connection.backend.tone}`}>
-                <StateIcon glyph={connection.backend.glyph} />
-                Backend: {connection.backend.label}
-              </span>
-              <span className={`state state--${connection.ros.tone}`}>
-                <StateIcon glyph={connection.ros.glyph} />
-                ROS 2: {connection.ros.label}
-              </span>
-            </div>
+            {!connection.done && (
+              <div className="prep-step__states">
+                <span className={`state state--${connection.backend.tone}`}>
+                  <StateIcon glyph={connection.backend.glyph} />
+                  Backend: {connection.backend.label}
+                </span>
+                <span className={`state state--${connection.ros.tone}`}>
+                  <StateIcon glyph={connection.ros.glyph} />
+                  ROS 2: {connection.ros.label}
+                </span>
+              </div>
+            )}
           </div>
         </li>
 

@@ -72,7 +72,6 @@ export function RobotHero({
       </div>
 
       <div className="hero-stage">
-        <div className="hero-stage__glow" aria-hidden="true" />
         <RobotPhoto className="hero-stage__art" />
       </div>
 
@@ -84,10 +83,7 @@ export function RobotHero({
         ) : (
           <LockKeyhole className="icon icon--sm" aria-hidden="true" />
         )}
-        <div>
-          <p className="hero-notice__title">{readiness.title}</p>
-          <p className="hero-notice__detail">{noticeText}</p>
-        </div>
+        <p className="hero-notice__detail">{noticeText}</p>
       </div>
 
       <div className="hero-commands" aria-label="Velocidades comandadas">
