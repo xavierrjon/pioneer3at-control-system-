@@ -84,9 +84,10 @@ O script carrega automaticamente o ambiente ROS 2 e o workspace, lê `web-contro
 
 - Portas: backend `8000`, frontend `5173` (Vite faz proxy de `/api` e `/ws`; a porta 5173 é obrigatória para não gerar um QR Code apontando para a porta errada).
 - PIN padrão: `1234` (defina `CONTROL_PIN` ou `CONTROL_PIN=3312` no comando / no `.env`).
-- **QR Code no terminal:** a cada execução o script detecta o IP da rede local e imprime um QR Code para abrir a interface no celular (mesma Wi-Fi). O link inclui `?pin=<CONTROL_PIN>`, então o celular conecta automaticamente; o PIN é removido da barra de endereço logo após a leitura.
+- **QR Code no terminal:** a cada execução o script detecta o IP da rede local e imprime um QR Code para abrir a interface no celular (mesma Wi-Fi).
+  - Por padrão, o QR **não** inclui o PIN (mais seguro em rede compartilhada). Para auto-preenchimento em rede confiável: `QR_INCLUDE_PIN=1 ./start.sh`.
+  - O PIN não é exibido no terminal por padrão; use `SHOW_CONTROL_PIN=1` apenas quando necessário.
   - Se a detecção automática escolher o IP errado (VPN, várias redes), fixe o IP: `PUBLIC_HOST=192.168.0.10 ./start.sh`.
-  - Para gerar o QR sem o PIN no link: `QR_INCLUDE_PIN=0 ./start.sh` (a interface volta a pedir o PIN).
   - O QR é desenhado com cores ANSI explícitas (módulos escuros em fundo claro), funcionando em terminais claros ou escuros. Em execuções sem terminal interativo (logs), imprime uma versão em blocos simples e o link.
 
 Para rodar separadamente (opcional):
@@ -114,7 +115,7 @@ A interface exibe o selo **SIMULAÇÃO** e o driver nunca abre a porta serial. *
 
 ## Operação
 
-1. Conectar ao backend (PIN). Ao abrir pelo QR Code, o PIN já vai no link e a conexão é automática; se abrir manualmente, informe o PIN.
+1. Conectar ao backend (PIN). Por padrão o QR Code abre a interface e você informa o PIN manualmente; em rede confiável é possível usar `QR_INCLUDE_PIN=1` para pré-preencher.
 2. **Ligar Driver** → inicia `ros2 launch p2os_bringup p2os_driver_launch.py` com `port:=<serial>` e `use_sonar:=True`. O driver **não** habilita os motores automaticamente.
 3. Aguardar "Pioneer: Conectado" (confirmado por telemetria ROS 2).
 4. **Habilitar** motores (confirmação em `/motor_state`).
@@ -174,10 +175,11 @@ Receber: `telemetry` (status + bateria + odometria + sonares + travamentos), `co
 - Limites de velocidade validados **no backend** (padrão 0,40 m/s e 0,80 rad/s; teto do driver P2OS: 0,5 m/s e 1,7453 rad/s).
 - Publicação a 10 Hz; watchdog de comando de 200 ms (configurável).
 - Perda de conexão WebSocket ou timeout de comando → velocidade zero e bloqueio até `resume` explícito.
-- Botão de emergência trava comandos, publica zero e desabilita os motores; requer `reset_estop` + nova habilitação dos motores.
+- Botão de emergência trava comandos, publica zero e desabilita os motores; requer `reset_estop` + nova habilitação dos motores. **E-stop de software NÃO substitui o e-stop físico do Pioneer.**
 - Watchdog do driver P2OS (`cmd_vel_timeout=0.2`) permanece ativo como segunda camada.
 - Giro 360° aborta automaticamente se a odometria ficar desatualizada ou se nenhuma rotação for medida por mais de `SPIN_STALL_TIMEOUT` (padrão 3 s).
-- WebSocket com PIN inválido é encerrado com código `1008` (`PIN inválido`), sem loop de reconexão; quedas temporárias usam backoff exponencial e exigem `Retomar controle` após a reconexão.
+- WebSocket com PIN inválido é encerrado com código `1008` (`PIN inválido`), sem loop de reconexão; tentativas repetidas recebem rate limit por IP; quedas temporárias usam backoff exponencial e exigem `Retomar controle` após a reconexão.
+- Apenas um operador WebSocket ativo por vez; desconexão não promove controle automaticamente (handover explícito por "Assumir controle"). Ações HTTP sensíveis são bloqueadas quando há operador WS ativo.
 - Alerta de risco de colisão por sonar é **informativo** (pode ser desativado em Configurações); a parada automática continua sendo responsabilidade do operador ou da parada de emergência.
 - PIN obrigatório por padrão; não exponha o servidor à internet.
 

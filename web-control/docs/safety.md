@@ -30,7 +30,14 @@ Caso qualquer condição falhe, o backend publica `linear.x = 0, angular.z = 0` 
 4. trava novos comandos de movimento e a habilitação de motores até `reset_estop`;
 5. após `reset_estop`, os motores continuam desabilitados e precisam ser habilitados explicitamente.
 
-A parada por software **não substitui** o interruptor físico de emergência.
+**A parada por software NÃO substitui o interruptor físico de emergência do Pioneer.** Em risco real, use primeiro o e-stop físico/dispositivo de corte de energia. A parada por software depende de backend, ROS 2, driver e link serial ativos.
+
+## Controle ativo (handover)
+
+- Apenas um cliente WebSocket recebe controle ativo por vez.
+- Quando o operador ativo desconecta, o backend zera movimento, trava watchdog e **não promove automaticamente** outro cliente.
+- Um cliente em leitura pode assumir o controle explicitamente (`claim_control`) somente quando não há operador ativo.
+- Ações HTTP sensíveis (`resume`, `reset_estop`, `spin_360`) são bloqueadas quando há operador WebSocket ativo, para evitar conflito. `stop` e `estop` permanecem permitidos por segurança.
 
 ## Alerta de colisão (informativo)
 
@@ -52,4 +59,9 @@ Antes de iniciar, exige odometria disponível, válida e fresca (`SPIN_ODOM_TIME
 
 ## Acesso
 
-PIN obrigatório por padrão (`CONTROL_PIN=1234`), enviado no cabeçalho `X-Control-Pin` ou na query do WebSocket. WebSocket com PIN incorreto é aceito e fechado com `1008 / PIN inválido` (evitando HTTP 403 que o navegador reporta como `1006` e gera reconexão infinita); o frontend usa backoff exponencial para quedas reais e limpa o PIN salvo em caso de rejeição. Altere o PIN antes de usar em rede compartilhada e nunca exponha o servidor diretamente à internet.
+PIN obrigatório por padrão (`CONTROL_PIN=1234`), enviado no cabeçalho `X-Control-Pin` ou na query do WebSocket. WebSocket com PIN incorreto é aceito e fechado com `1008 / PIN inválido` (evitando HTTP 403 que o navegador reporta como `1006` e gera reconexão infinita); o frontend usa backoff exponencial para quedas reais e limpa o PIN salvo em caso de rejeição.
+
+Hardening local:
+- tentativas de PIN falhas recebem rate limit por IP (`PIN_RATE_LIMIT_*`);
+- por padrão o QR Code **não** inclui o PIN e o terminal não o exibe (`QR_INCLUDE_PIN=1` / `SHOW_CONTROL_PIN=1` para habilitar explicitamente);
+- altere o PIN antes de usar em rede compartilhada e nunca exponha o servidor diretamente à internet.

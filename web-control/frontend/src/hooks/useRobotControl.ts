@@ -158,6 +158,8 @@ export function useRobotControl() {
           setTelemetryReceivedAt(Date.now());
         } else if (message.type === 'connected') {
           setActive(message.active);
+        } else if (message.type === 'ack') {
+          if (message.action === 'claim_control') setActive(true);
         } else if (message.type === 'error') {
           setError(message.message);
         }
@@ -192,12 +194,25 @@ export function useRobotControl() {
         if (event.code === 1006) {
           try {
             const check = await fetch('/api/status', { headers: { 'X-Control-Pin': pinRef.current } });
-            if (check.status === 403) {
+            if (check.status === 401 || check.status === 403) {
               shouldReconnectRef.current = false;
               setReconnecting(false);
               setPin('');
               sessionStorage.removeItem(PIN_STORAGE_KEY);
               setError('PIN inválido. Informe o PIN configurado no backend.');
+              return;
+            }
+            if (check.status === 429) {
+              shouldReconnectRef.current = false;
+              setReconnecting(false);
+              let detail = 'Muitas tentativas de PIN. Aguarde antes de tentar novamente.';
+              try {
+                const payload = (await check.json()) as { detail?: string };
+                if (typeof payload.detail === 'string') detail = payload.detail;
+              } catch {
+                // keep default
+              }
+              setError(detail);
               return;
             }
           } catch {
@@ -403,11 +418,25 @@ export function useRobotControl() {
 
   const emergencyStop = useCallback(() => {
     releaseHold(true);
-    void runAction(() => api.estop(pinRef.current));
-  }, [releaseHold, runAction]);
+    // Prefer WS for the active operator; fallback to HTTP for safety.
+    if (!send({ type: 'estop' })) {
+      void runAction(() => api.estop(pinRef.current));
+    }
+  }, [releaseHold, runAction, send]);
 
-  const resetEstop = useCallback(() => void runAction(() => api.resetEstop(pinRef.current)), [runAction]);
-  const resume = useCallback(() => void runAction(() => api.resume(pinRef.current)), [runAction]);
+  const resetEstop = useCallback(() => {
+    if (send({ type: 'reset_estop' })) return;
+    void runAction(() => api.resetEstop(pinRef.current));
+  }, [runAction, send]);
+
+  const resume = useCallback(() => {
+    if (send({ type: 'resume' })) return;
+    void runAction(() => api.resume(pinRef.current));
+  }, [runAction, send]);
+
+  const claimControl = useCallback(() => {
+    send({ type: 'claim_control' });
+  }, [send]);
 
   return {
     pin,
@@ -439,6 +468,7 @@ export function useRobotControl() {
     emergencyStop,
     resetEstop,
     resume,
+    claimControl,
     startDriver: () => runAction(() => api.startDriver(pinRef.current)),
     stopDriver: () => runAction(() => api.stopDriver(pinRef.current)),
     enableMotors: () => runAction(() => api.enableMotors(pinRef.current)),

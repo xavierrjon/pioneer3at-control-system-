@@ -10,6 +10,7 @@ interface Props {
   telemetry: TelemetryMessage | null;
   busy: boolean;
   resume: () => void;
+  claimControl: () => void;
 }
 
 export function AlertStack({
@@ -21,6 +22,7 @@ export function AlertStack({
   telemetry,
   busy,
   resume,
+  claimControl,
 }: Props) {
   const status = telemetry?.status ?? null;
   const showReconnecting = reconnecting && !connected;
@@ -68,9 +70,18 @@ export function AlertStack({
           <div className="alert__body">
             <p className="alert__title">Painel em modo leitura</p>
             <p className="alert__detail">
-              Outro dispositivo está com o controle ativo. A telemetria continua visível, mas os comandos estão bloqueados.
+              {status?.control_owner_present
+                ? 'Outro dispositivo está com o controle ativo. A telemetria continua visível, mas os comandos estão bloqueados.'
+                : 'Nenhum operador ativo no momento. Assuma o controle para enviar comandos com segurança.'}
             </p>
           </div>
+          {!status?.control_owner_present && (
+            <div className="alert__actions">
+              <button type="button" className="btn btn--secondary btn--compact" onClick={claimControl} disabled={busy}>
+                Assumir controle
+              </button>
+            </div>
+          )}
         </div>
       )}
 

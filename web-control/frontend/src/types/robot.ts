@@ -112,6 +112,7 @@ export interface Status {
   command_timeout: number;
   simulation: boolean;
   active_client_id: string | null;
+  control_owner_present?: boolean;
   spin: SpinStatus;
 }
 

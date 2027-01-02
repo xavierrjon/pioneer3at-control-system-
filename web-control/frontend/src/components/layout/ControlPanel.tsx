@@ -73,6 +73,9 @@ export function ControlPanel({ control }: Props) {
 
   const desktopEmergency = connected ? <EmergencyStation {...emergencyProps} variant="header" /> : undefined;
 
+  const telemetryAgeMs =
+    connected && telemetryReceivedAt > 0 ? Math.max(0, Date.now() - telemetryReceivedAt) : null;
+
   return (
     <div className={shellClass}>
       <div className="app-frame">
@@ -80,6 +83,8 @@ export function ControlPanel({ control }: Props) {
           mode={mode}
           onOpenSettings={openSettings}
           emergency={isMobile ? undefined : desktopEmergency}
+          telemetryConnected={connected}
+          telemetryAgeMs={telemetryAgeMs}
         />
 
         <main className="app-main">
@@ -92,6 +97,7 @@ export function ControlPanel({ control }: Props) {
             telemetry={telemetry}
             busy={control.busy}
             resume={control.resume}
+            claimControl={control.claimControl}
           />
 
           {!connected ? (

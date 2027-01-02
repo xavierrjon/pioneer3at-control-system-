@@ -8,9 +8,25 @@ interface Props {
   onOpenSettings: () => void;
   emergency?: ReactNode;
   subtitle?: string;
+  telemetryAgeMs?: number | null;
+  telemetryConnected?: boolean;
 }
 
-export function AppHeader({ mode, onOpenSettings, emergency, subtitle = 'Estação de operação · ROS 2 / P2OS' }: Props) {
+export function AppHeader({
+  mode,
+  onOpenSettings,
+  emergency,
+  subtitle = 'Estação de operação · ROS 2 / P2OS',
+  telemetryAgeMs = null,
+  telemetryConnected = false,
+}: Props) {
+  const telemetryLabel = !telemetryConnected
+    ? 'Telemetria: aguardando'
+    : telemetryAgeMs === null
+      ? 'Telemetria: sem pacote'
+      : telemetryAgeMs < 1500
+        ? `Telemetria: ${Math.max(0, Math.round(telemetryAgeMs / 100) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
+        : `Telemetria: ${Math.round(telemetryAgeMs / 1000)} s`;
   return (
     <header className="app-header">
       <div className="brand">
@@ -21,6 +37,7 @@ export function AppHeader({ mode, onOpenSettings, emergency, subtitle = 'Estaç�
             <HardwareBadge mode={mode} />
           </div>
           <p className="brand__subtitle">{subtitle}</p>
+          <p className="brand__telemetry-age" aria-live="polite">{telemetryLabel}</p>
         </div>
       </div>
 

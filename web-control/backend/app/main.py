@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import control, driver, motors, telemetry
+from app.audit_log import AuditLogger
 from app.config import Settings, frontend_dist_dir
 from app.driver_manager import DriverManager
 from app.ros_bridge import RosBridge, SimulatedRosBridge
@@ -28,6 +29,7 @@ log = logging.getLogger("pioneer.web")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings: Settings = app.state.settings
+    audit = AuditLogger(settings.audit_log_path or None)
     bridge = SimulatedRosBridge(settings) if settings.simulation else RosBridge(settings)
     safety_holder: dict[str, SafetyController] = {}
 
@@ -38,10 +40,13 @@ async def lifespan(app: FastAPI):
     )
     safety = SafetyController(settings, bridge, driver_manager)
     safety_holder["safety"] = safety
+    driver_manager.audit = audit
+    safety.audit = audit
 
     app.state.bridge = bridge
     app.state.driver = driver_manager
     app.state.safety = safety
+    app.state.audit = audit
 
     bridge.start()
     stop_loop = asyncio.Event()

@@ -88,18 +88,22 @@ FRONTEND_PID=$!
 echo "Pioneer 3-AT Web Control rodando:"
 echo "  Backend:  http://localhost:8000  (ROS_DISTRO=${ROS_DISTRO:-não carregado})"
 echo "  Frontend: http://localhost:5173"
-echo "  PIN: ${CONTROL_PIN:-1234}  |  Ctrl+C encerra os dois"
+if [ "${SHOW_CONTROL_PIN:-0}" = "1" ]; then
+  echo "  PIN: ${CONTROL_PIN:-1234}  |  Ctrl+C encerra os dois"
+else
+  echo "  PIN: configurado (use SHOW_CONTROL_PIN=1 para exibir)  |  Ctrl+C encerra os dois"
+fi
 echo "  Simulação: PIONEER_SIMULATION=1 ./start.sh"
 echo ""
 
 if [ -n "$LAN_IP" ]; then
   FRONTEND_URL="http://${LAN_IP}:5173"
-  # Por padrão o PIN vai no QR Code (?pin=...) para a interface conectar sozinha.
-  # Use QR_INCLUDE_PIN=0 para gerar o QR sem o PIN.
-  if [ "${QR_INCLUDE_PIN:-1}" = "0" ]; then
-    "$VENV/bin/python" "$ROOT_DIR/scripts/show_access_qr.py" "$FRONTEND_URL" || true
-  else
+  # Por padrão o QR Code NÃO inclui o PIN (mais seguro em redes compartilhadas).
+  # Use QR_INCLUDE_PIN=1 para incluir ?pin=... e conectar automaticamente.
+  if [ "${QR_INCLUDE_PIN:-0}" = "1" ]; then
     "$VENV/bin/python" "$ROOT_DIR/scripts/show_access_qr.py" "$FRONTEND_URL" --pin "${CONTROL_PIN:-}" || true
+  else
+    "$VENV/bin/python" "$ROOT_DIR/scripts/show_access_qr.py" "$FRONTEND_URL" || true
   fi
 else
   echo "  Não foi possível detectar o IP da rede local para gerar o QR Code."

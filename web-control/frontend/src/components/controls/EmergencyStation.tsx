@@ -18,8 +18,8 @@ export function EmergencyStation({ active, busy, emergencyStop, resetEstop, vari
             <p className="emergency__locked-title">Emergência ativa</p>
             <p className="emergency__locked-detail">
               {variant === 'mobile'
-                ? 'Movimento bloqueado. Os motores permanecem desabilitados após liberar.'
-                : 'Movimento bloqueado · motores desabilitados'}
+                ? 'Movimento bloqueado por software. Os motores permanecem desabilitados após liberar. O e-stop físico do robô tem prioridade.'
+                : 'Movimento bloqueado por software · motores desabilitados · use o e-stop físico em risco real'}
             </p>
           </div>
         </div>
@@ -49,7 +49,7 @@ export function EmergencyStation({ active, busy, emergencyStop, resetEstop, vari
       <span className="emergency__trigger-body">
         <span className="emergency__trigger-title">Parada de emergência</span>
         {variant === 'mobile' && (
-          <span className="emergency__trigger-note">Bloqueia comandos e desabilita os motores</span>
+          <span className="emergency__trigger-note">Bloqueio por software; não substitui o e-stop físico do robô</span>
         )}
       </span>
     </button>

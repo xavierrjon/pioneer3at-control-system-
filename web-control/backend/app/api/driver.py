@@ -24,3 +24,11 @@ def stop_driver(request: Request) -> dict[str, object]:
         return request.app.state.driver.stop()
     except DriverError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/force-stop")
+def force_stop_driver(request: Request) -> dict[str, object]:
+    try:
+        return request.app.state.driver.force_stop()
+    except DriverError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

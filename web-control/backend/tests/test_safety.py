@@ -134,16 +134,23 @@ def test_command_watchdog_locks_until_resume() -> None:
         teardown(bridge)
 
 
-def test_disconnect_latches_watchdog() -> None:
+def test_disconnect_latches_watchdog_and_does_not_auto_promote() -> None:
     settings, bridge, driver, safety = make_stack()
     try:
         connected_and_enabled(bridge, driver, safety)
         safety.register_client("c1")
+        safety.register_client("c2")
         safety.handle_message("c1", {"type": "movement", "direction": "forward"})
         safety.unregister_client("c1")
         assert bridge.last_twist() == (0.0, 0.0)
         assert safety.status()["watchdog_locked"] is True
-        safety.register_client("c2")
+        assert safety.status()["active_client_id"] is None
+        assert safety.status()["control_owner_present"] is False
+        # c2 remains connected but must explicitly claim control.
+        with pytest.raises(CommandError, match="Assuma o controle"):
+            safety.handle_message("c2", {"type": "movement", "direction": "forward"})
+        safety.handle_message("c2", {"type": "claim_control"})
+        assert safety.status()["active_client_id"] == "c2"
         with pytest.raises(CommandError, match="watchdog"):
             safety.handle_message("c2", {"type": "movement", "direction": "forward"})
     finally:
@@ -299,5 +306,24 @@ def test_spin_360_aborts_on_stale_odometry() -> None:
         assert safety.status()["spin"]["active"] is False
         assert "odometria" in safety.status()["spin"]["last_result"]
         assert bridge.last_twist() == (0.0, 0.0)
+    finally:
+        teardown(bridge)
+
+
+def test_http_control_blocked_when_ws_operator_active() -> None:
+    settings, bridge, driver, safety = make_stack(command_timeout=2.0)
+    try:
+        connected_and_enabled(bridge, driver, safety)
+        safety.register_client("c1")
+        # Safety HTTP actions remain allowed.
+        assert safety.handle_message(None, {"type": "stop"})[0]["action"] == "stop"
+        assert safety.handle_message(None, {"type": "estop"})[0]["action"] == "estop"
+        # Sensitive actions are blocked while WS operator owns control.
+        with pytest.raises(CommandError, match="HTTP foram bloqueadas"):
+            safety.handle_message(None, {"type": "reset_estop"})
+        with pytest.raises(CommandError, match="HTTP foram bloqueadas"):
+            safety.handle_message(None, {"type": "resume"})
+        with pytest.raises(CommandError, match="HTTP foram bloqueadas"):
+            safety.handle_message(None, {"type": "spin_360", "direction": "left"})
     finally:
         teardown(bridge)

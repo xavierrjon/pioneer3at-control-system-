@@ -1,13 +1,23 @@
 import type { TelemetryView } from '../../lib/telemetryView';
 import { formatNumber } from '../../lib/format';
+import { formatAge } from '../../lib/telemetry';
 import { StateIcon } from '../status/StateIcon';
 
 interface Props {
   battery: TelemetryView['battery'];
 }
 
+function qualityLabel(quality: string): string {
+  switch (quality) {
+    case 'fresh': return 'fresca';
+    case 'stale': return 'desatualizada';
+    case 'invalid': return 'inválida';
+    default: return 'indisponível';
+  }
+}
+
 export function BatteryCard({ battery }: Props) {
-  const { display, quality } = battery;
+  const { display, quality, ageMs } = battery;
   return (
     <div className={`telemetry-card telemetry-card--battery battery-card battery-card--${quality}`}>
       <div className="telemetry-card__head">
@@ -47,7 +57,7 @@ export function BatteryCard({ battery }: Props) {
 
       <p className="battery-card__message">{display.message}</p>
       <p className="battery-card__meta">
-        Classificação qualitativa por tensão do conjunto; não representa porcentagem de carga.
+        Leitura {qualityLabel(quality)} · {formatAge(ageMs)}. <span className="battery-card__meta-note">Tensão do conjunto (não é % de carga).</span>
       </p>
     </div>
   );

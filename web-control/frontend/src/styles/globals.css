@@ -3040,3 +3040,31 @@ button:focus:not(:focus-visible) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Audit etapa 2: freshness indicators */
+.brand__telemetry-age {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted, #8a8f98);
+}
+.telemetry-meta {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.1rem 0 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted, #8a8f98);
+}
+.telemetry-meta__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #7b8088;
+  flex: 0 0 auto;
+}
+.telemetry-meta__dot--fresh { background: #4caf7d; }
+.telemetry-meta__dot--stale { background: #d8a23a; }
+.telemetry-meta__dot--invalid { background: #d36a5f; }
+.telemetry-meta__dot--unavailable { background: #7b8088; }
+.battery-card__meta-note { color: var(--muted, #8a8f98); }

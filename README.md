@@ -86,11 +86,11 @@ A partir da raiz do repositório:
 ./start.sh
 ```
 
-O script carrega o ROS 2 e o workspace, inicia **backend + frontend** no mesmo terminal, lê `web-control/backend/.env` (inclusive `CONTROL_PIN`) e imprime um **QR Code** com o IP da rede local. No celular, conectado à mesma Wi-Fi, basta escanear o QR Code: o PIN vai no link e a interface conecta automaticamente.
+O script carrega o ROS 2 e o workspace, inicia **backend + frontend** no mesmo terminal, lê `web-control/backend/.env` (inclusive `CONTROL_PIN`) e imprime um **QR Code** com o IP da rede local. No celular, conectado à mesma Wi-Fi, escaneie o QR Code e informe o PIN.
 
-- O PIN é removido da barra de endereço após a leitura e salvo apenas na sessão do navegador.
+- Por padrão, o QR **não** inclui o PIN (mais seguro em rede compartilhada). Para auto-preenchimento em rede confiável: `QR_INCLUDE_PIN=1 ./start.sh`.
+- O PIN não é exibido no terminal por padrão; use `SHOW_CONTROL_PIN=1` apenas quando necessário.
 - Se a detecção automática escolher o IP errado (VPN, várias interfaces): `PUBLIC_HOST=192.168.0.10 ./start.sh`.
-- Para gerar o QR sem o PIN no link: `QR_INCLUDE_PIN=0 ./start.sh`.
 - Portas: backend `8000`, frontend `5173` (o Vite faz proxy de `/api` e `/ws`).
 - `Ctrl+C` encerra backend e frontend.
 

@@ -70,6 +70,7 @@ class SafetyController:
         self.bridge = bridge
         self.driver = driver
         self._lock = threading.RLock()
+        self.audit = None
 
         self._clients: set[str] = set()
         self._active_client_id: str | None = None
@@ -85,6 +86,14 @@ class SafetyController:
         self._spin: SpinState | None = None
         self._spin_result: str | None = None
         self._spin_calibration_gain = settings.spin_calibration_gain
+
+    def _audit(self, event: str, **fields: Any) -> None:
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            try:
+                audit.log(event, **fields)
+            except Exception:
+                log.warning("audit log failed for %s", event, exc_info=True)
 
     # ------------------------------------------------------------------ status
 
@@ -115,6 +124,7 @@ class SafetyController:
                 "command_timeout": self.settings.command_timeout,
                 "simulation": self.settings.simulation,
                 "active_client_id": self._active_client_id,
+                "control_owner_present": self._active_client_id is not None,
                 "spin": {
                     "active": spin_active,
                     "progress": round(progress, 4),
@@ -158,7 +168,8 @@ class SafetyController:
             self._clients.discard(client_id)
             if self._active_client_id != client_id:
                 return
-            self._active_client_id = min(self._clients) if self._clients else None
+            # Never auto-promote another client: control handover must be explicit.
+            self._active_client_id = None
             # Loss of the controlling operator latches the watchdog.
             self._active_direction = None
             self._last_command_monotonic = None
@@ -166,7 +177,8 @@ class SafetyController:
             self._watchdog_locked = True
             self._watchdog_reason = "perda de conexão com o operador"
             self.bridge.publish_twist(0.0, 0.0)
-            log.warning("active operator %s disconnected; watchdog locked", client_id)
+            log.warning("active operator %s disconnected; watchdog locked and control released", client_id)
+            self._audit("operator_disconnected_watchdog_locked", client_id=client_id)
 
     # --------------------------------------------------------------- messages
 
@@ -178,8 +190,33 @@ class SafetyController:
             return [{"type": "pong"}]
 
         with self._lock:
-            if client_id is not None and self._active_client_id != client_id:
+            # HTTP callers (client_id None) are allowed for safety actions, but
+            # must not conflict with an active WS operator for non-safety control.
+            if client_id is None and self._active_client_id is not None and msg_type not in {"stop", "estop"}:
+                raise CommandError(
+                    "Um operador WebSocket está com o controle ativo; ações de controle por HTTP foram bloqueadas para evitar conflito"
+                )
+
+            if msg_type == "claim_control":
+                if client_id is None:
+                    raise CommandError("Assumir controle requer uma sessão WebSocket")
+                if self._active_client_id == client_id:
+                    return [{"type": "ack", "action": "claim_control", "active": True}]
+                if self._active_client_id is None:
+                    self._active_client_id = client_id
+                    log.info("control claimed by %s", client_id)
+                    self._audit("control_claimed", client_id=client_id)
+                    return [{"type": "ack", "action": "claim_control", "active": True}]
                 raise CommandError("Outro dispositivo está com o controle ativo")
+
+            if client_id is not None and self._active_client_id != client_id:
+                # Safety actions remain available to authenticated WS clients.
+                if msg_type in {"stop", "estop"}:
+                    pass
+                else:
+                    if self._active_client_id is None:
+                        raise CommandError("Nenhum operador ativo. Assuma o controle antes de enviar comandos.")
+                    raise CommandError("Outro dispositivo está com o controle ativo")
 
             if msg_type == "movement":
                 return self._handle_movement(message)
@@ -200,6 +237,7 @@ class SafetyController:
                 self._estop_active = False
                 self._spin_result = None
                 log.warning("emergency stop reset by operator %s; motors remain disabled", client_id)
+                self._audit("estop_reset", client_id=client_id)
                 return [{"type": "ack", "action": "reset_estop"}]
             if msg_type == "resume":
                 if not self._watchdog_locked:
@@ -213,6 +251,7 @@ class SafetyController:
                 self._active_direction = None
                 self._last_command_monotonic = None
                 log.info("watchdog lock cleared by operator %s", client_id)
+                self._audit("watchdog_resumed", client_id=client_id)
                 return [{"type": "ack", "action": "resume"}]
 
             raise CommandError(f"Tipo de mensagem desconhecido: {msg_type}")
@@ -299,6 +338,7 @@ class SafetyController:
         self.bridge.publish_twist(0.0, 0.0)
         self.bridge.publish_motor_state(0)
         log.warning("EMERGENCY STOP activated")
+        self._audit("estop_activated")
 
     def _cancel_spin(self, reason: str) -> None:
         if self._spin is not None:

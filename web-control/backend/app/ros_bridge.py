@@ -445,6 +445,8 @@ class RosBridge(BaseRosBridge):
 
     def publish_twist(self, linear_x: float, angular_z: float) -> None:
         if self._cmd_vel_pub is None or not self.telemetry.ros_connected:
+            if linear_x != 0.0 or angular_z != 0.0:
+                log.warning("Dropping non-zero twist because ROS bridge is unavailable: linear=%.3f angular=%.3f", linear_x, angular_z)
             return
         from geometry_msgs.msg import Twist
 
@@ -457,6 +459,7 @@ class RosBridge(BaseRosBridge):
 
     def publish_motor_state(self, state: int) -> None:
         if self._motor_cmd_pub is None or not self.telemetry.ros_connected:
+            log.warning("Dropping motor_state command because ROS bridge is unavailable: state=%s", state)
             return
         from p2os_msgs.msg import MotorState
 

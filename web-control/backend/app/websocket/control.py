@@ -37,9 +37,15 @@ async def control_websocket(websocket: WebSocket, pin: str | None = Query(defaul
     # from a network drop) and triggers endless reconnect loops in the UI.
     # A post-accept close(1008) delivers a proper close frame with a clear reason.
     await websocket.accept()
-    if not check_ws_pin(websocket, pin):
-        log.warning("WS connection rejected: invalid PIN")
-        await websocket.close(code=1008, reason="PIN inválido")
+    ok, retry_after = check_ws_pin(websocket, pin)
+    if not ok:
+        reason = (
+            f"Muitas tentativas de PIN. Aguarde {retry_after}s."
+            if retry_after > 0
+            else "PIN inválido"
+        )
+        log.warning("WS connection rejected: %s", reason)
+        await websocket.close(code=1008, reason=reason)
         return
 
     client_id = uuid.uuid4().hex

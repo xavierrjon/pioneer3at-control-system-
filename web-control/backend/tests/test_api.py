@@ -7,6 +7,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth import pin_rate_limiter
 from app.config import Settings
 from app.main import create_app
 
@@ -16,6 +17,8 @@ HEADERS = {"X-Control-Pin": PIN}
 
 @pytest.fixture()
 def client() -> TestClient:
+    pin_rate_limiter._failures.clear()  # test isolation
+    pin_rate_limiter._blocked_until.clear()
     settings = Settings(control_pin=PIN, simulation=True, motor_confirm_timeout=0.5, command_timeout=2.0)
     app = create_app(settings)
     with TestClient(app) as test_client:
@@ -50,7 +53,9 @@ def test_driver_start_rejects_missing_serial_without_simulation() -> None:
     with TestClient(app) as client:
         response = client.post("/api/driver/start", headers=HEADERS)
         assert response.status_code == 409
-        assert "serial" in response.json()["detail"].lower()
+        detail = response.json()["detail"].lower()
+        # Depending on environment, start may fail first due to ROS unavailable or missing serial.
+        assert "serial" in detail or "ros 2" in detail
 
 
 def test_spin_calibration_endpoint(client: TestClient) -> None:
@@ -111,3 +116,37 @@ def test_websocket_control_flow(client: TestClient) -> None:
     assert status["watchdog_locked"] is True
     assert client.post("/api/control/resume", headers=HEADERS).status_code == 200
     assert client.get("/api/status", headers=HEADERS).json()["watchdog_locked"] is False
+
+
+def test_http_sensitive_control_blocked_while_ws_operator_active(client: TestClient) -> None:
+    with client.websocket_connect(f"/ws/control?pin={PIN}") as ws:
+        assert ws.receive_json()["type"] == "connected"
+        ws.receive_json()  # telemetry
+
+        # Safety action remains allowed over HTTP.
+        assert client.post("/api/control/stop", headers=HEADERS).status_code == 200
+        assert client.post("/api/control/estop", headers=HEADERS).status_code == 200
+
+        # Sensitive actions are blocked to avoid conflict with active WS operator.
+        blocked = client.post("/api/control/reset-estop", headers=HEADERS)
+        assert blocked.status_code == 409
+        assert "HTTP" in blocked.json()["detail"]
+
+
+def test_pin_rate_limit_blocks_after_repeated_failures() -> None:
+    pin_rate_limiter._failures.clear()
+    pin_rate_limiter._blocked_until.clear()
+    settings = Settings(
+        control_pin=PIN,
+        simulation=True,
+        pin_rate_limit_window_s=60.0,
+        pin_rate_limit_max_attempts=2,
+        pin_rate_limit_block_s=60.0,
+    )
+    app = create_app(settings)
+    with TestClient(app) as test_client:
+        assert test_client.get("/api/status", headers={"X-Control-Pin": "wrong"}).status_code == 401
+        assert test_client.get("/api/status", headers={"X-Control-Pin": "wrong"}).status_code == 401
+        blocked = test_client.get("/api/status", headers={"X-Control-Pin": "wrong"})
+        assert blocked.status_code == 429
+        assert "Muitas tentativas" in blocked.json()["detail"]

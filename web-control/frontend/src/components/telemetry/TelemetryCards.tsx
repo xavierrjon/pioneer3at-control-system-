@@ -1,5 +1,6 @@
 import type { TelemetryView } from '../../lib/telemetryView';
 import { formatNumber } from '../../lib/format';
+import { formatAge } from '../../lib/telemetry';
 import { HeadingIndicator } from './HeadingIndicator';
 import { BatteryCard } from './BatteryCard';
 
@@ -12,11 +13,21 @@ function numberOrDash(value: number | null, digits = 2): string {
   return value === null ? '—' : formatNumber(value, digits);
 }
 
+function qualityLabel(quality: string): string {
+  switch (quality) {
+    case 'fresh': return 'fresca';
+    case 'stale': return 'desatualizada';
+    case 'invalid': return 'inválida';
+    default: return 'indisponível';
+  }
+}
+
 export function TelemetryCards({ view, variant = 'desktop' }: Props) {
   const odom = view.odometry;
   const pose = odom.pose;
   const heading = odom.heading;
   const notice = odom.notice;
+  const odomMeta = `Odometria ${qualityLabel(odom.quality)} · ${formatAge(odom.ageMs)}`;
 
   return (
     <div className={`telemetry-cards telemetry-cards--${variant}`}>
@@ -25,6 +36,10 @@ export function TelemetryCards({ view, variant = 'desktop' }: Props) {
           {notice.text}
         </p>
       )}
+      <div className="telemetry-meta" aria-label={odomMeta}>
+        <span className={`telemetry-meta__dot telemetry-meta__dot--${odom.quality}`} aria-hidden="true" />
+        <span>{odomMeta}</span>
+      </div>
 
       <div className="telemetry-card telemetry-card--metric">
         <span className="telemetry-card__label">Velocidade linear</span>

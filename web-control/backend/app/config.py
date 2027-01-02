@@ -69,6 +69,14 @@ class Settings:
     control_pin: str = "1234"
     simulation: bool = False
 
+    # Simple local brute-force protection for PIN attempts.
+    pin_rate_limit_window_s: float = 10.0
+    pin_rate_limit_max_attempts: int = 8
+    pin_rate_limit_block_s: float = 15.0
+
+    # Structured operational event log (JSONL). Empty disables logging.
+    audit_log_path: str = "logs/pioneer-events.jsonl"
+
     spin_odom_timeout: float = 0.6
     spin_stall_timeout: float = 3.0
     spin_complete_tolerance_rad: float = 0.02  # ~1.1° (era 0.10 rad ≈ 5.7°)
@@ -113,6 +121,10 @@ class Settings:
             ),
             control_pin=os.getenv("CONTROL_PIN", "1234"),
             simulation=_bool("PIONEER_SIMULATION", False),
+            pin_rate_limit_window_s=max(1.0, _float("PIN_RATE_LIMIT_WINDOW_S", 10.0)),
+            pin_rate_limit_max_attempts=max(1, _int("PIN_RATE_LIMIT_MAX_ATTEMPTS", 8)),
+            pin_rate_limit_block_s=max(1.0, _float("PIN_RATE_LIMIT_BLOCK_S", 15.0)),
+            audit_log_path=os.getenv("AUDIT_LOG_PATH", "logs/pioneer-events.jsonl").strip(),
             spin_odom_timeout=max(0.2, _float("SPIN_ODOM_TIMEOUT", 0.6)),
             spin_stall_timeout=max(1.0, _float("SPIN_STALL_TIMEOUT", 3.0)),
             spin_complete_tolerance_rad=max(0.01, _float("SPIN_COMPLETE_TOLERANCE_RAD", 0.02)),

@@ -42,6 +42,15 @@ class DriverManager:
         self._state = "stopped"
         self._error: str | None = None
         self._process: subprocess.Popen[bytes] | None = None
+        self.audit = None
+
+    def _audit(self, event: str, **fields):
+        audit = getattr(self, "audit", None)
+        if audit is not None:
+            try:
+                audit.log(event, **fields)
+            except Exception:
+                log.warning("audit log failed for %s", event, exc_info=True)
 
     @property
     def state(self) -> str:
@@ -142,6 +151,7 @@ class DriverManager:
                     # Ensure a fresh session always starts with motors disabled.
                     self.bridge.publish_motor_state(0)
                     self._set_state("connected")
+                    self._audit("driver_started", port=self.settings.serial_port, simulation=self.settings.simulation)
                     return self.status()
                 time.sleep(0.1)
 
@@ -197,6 +207,7 @@ class DriverManager:
                 self._terminate_process()
 
             self._set_state("stopped")
+            self._audit("driver_stopped", simulation=self.settings.simulation)
             return self.status()
         except DriverError:
             raise
@@ -229,3 +240,42 @@ class DriverManager:
                 process.stdout.close()
             except Exception:  # pragma: no cover
                 pass
+
+    def force_stop(self) -> dict[str, object]:
+        """Best-effort emergency/admin stop for stuck driver states.
+
+        This does not claim motors were safely disabled if confirmation was not
+        obtained. It only terminates the driver process and marks state.
+        """
+        with self._lock:
+            if self._state == "stopped":
+                return self.status()
+            self._set_state("stopping", "Encerramento forçado solicitado")
+
+        try:
+            # Best effort only: do not block forever on confirmations.
+            try:
+                self._stop_motion()
+            except Exception:
+                log.warning("force_stop: failed to publish zero motion", exc_info=True)
+            try:
+                self.bridge.publish_motor_state(0)
+            except Exception:
+                log.warning("force_stop: failed to publish motor disable", exc_info=True)
+
+            if self.settings.simulation:
+                try:
+                    self.bridge.set_driver_online(False)
+                except Exception:
+                    pass
+            else:
+                self._terminate_process()
+
+            self._set_state("stopped", "Driver encerrado por força administrativa")
+            self._audit("driver_force_stopped", simulation=self.settings.simulation)
+            return self.status()
+        except Exception as exc:
+            log.exception("unexpected error forcing driver stop")
+            self._set_state("error", f"Falha ao forçar encerramento: {exc}")
+            raise DriverError(f"Falha ao forçar encerramento do driver: {exc}") from exc
+
